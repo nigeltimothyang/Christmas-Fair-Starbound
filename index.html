@@ -479,7 +479,7 @@ function syncState(){
 }
 const syncHTML=()=>{const s=syncState();if(!s.c)return'';return`<span class="dot ${s.c}"></span>${esc(s.t)}`;};
 function drawSync(){const e=$('#sy');if(e)e.innerHTML=syncHTML();}
-function queueSync(delay=700){
+function queueSync(delay=250){
   if(!syncOn()||SY.busy||!backlog())return;
   clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncNow(),delay);drawSync();
 }
@@ -1111,7 +1111,13 @@ function tick(){
   document.body.classList.toggle('timeup',ui.screen==='booth'&&S.config.booths.some(b=>{if(b.id!==ui.bid)return false;const r=S.run[b.id];return r&&r.dueAt&&now>=r.dueAt&&insideT(b.id).length;}));
 }
 setInterval(tick,1000);
-setInterval(()=>{if(syncOn()&&navigator.onLine!==false)pullRemote();},4000);
+/* Check for other iPads' changes every 2 s while someone is using this iPad, every 6 s when idle (keeps Google's daily limits safe with 9 iPads). */
+let lastTouch=Date.now();
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastTouch=Date.now();},{passive:true,capture:true}));
+(function pollLoop(){
+  if(syncOn()&&navigator.onLine!==false&&document.visibilityState!=='hidden')pullRemote();
+  setTimeout(pollLoop,Date.now()-lastTouch<90000?2000:6000);
+})();
 
 /* -------------------------------------------------------------- events */
 function download(name,text,type){
@@ -1269,7 +1275,7 @@ setInterval(netUI,3000);
 window.addEventListener('online',()=>{netUI();render();syncNow();});window.addEventListener('offline',()=>{netUI();render();});netUI();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 let wl=null;async function keepAwake(){try{if('wakeLock'in navigator)wl=await navigator.wakeLock.request('screen');}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();render();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();render();if(syncOn())pullRemote();}});
 keepAwake();
 try{if('serviceWorker'in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});if(window.caches)caches.keys().then(k=>k.filter(n=>n.startsWith('starbound-')).forEach(n=>caches.delete(n))).catch(()=>{});}catch(e){}   // retire the old offline cache
 try{ui.remote=JSON.parse(localStorage.getItem(KEY+'.remote')||'null');}catch(e){}
