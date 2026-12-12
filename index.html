@@ -375,7 +375,7 @@ function defaults(){return{v:5,
 function load(){
   try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);const d=defaults();
     const r={...d,...o,config:{...d.config,...(o.config||{})}};r.config.sync={...d.config.sync,...(r.config.sync||{})};
-    if(!Array.isArray(r.tombstones))r.tombstones=[];if(!Array.isArray(r.handovers))r.handovers=[];if(!r.run)r.run={};if(!r.groupN)r.groupN={};
+    if(!Array.isArray(r.tombstones))r.tombstones=[];if(!Array.isArray(r.hoTomb))r.hoTomb=[];if(!Array.isArray(r.handovers))r.handovers=[];if(!r.run)r.run={};if(!r.groupN)r.groupN={};
     if(!Array.isArray(r.config.shifts)||!r.config.shifts.length)r.config.shifts=SHIFTS();
     if(!r.config.booths.some(b=>b.id==='E'))r.config.booths.unshift({...ENTRANCE});
     if(!o.v||o.v<3){const P=r.config.booths.find(b=>b.id==='P'),C=r.config.booths.find(b=>b.id==='C');if(P)P.capacity=5;if(C)C.capacity=1;r.v=3;}
@@ -442,7 +442,7 @@ function applyConnectLink(){
 const syncOn=()=>/^https:\/\/script\.google\.com\//.test(syncCfg().url||'')&&!!syncCfg().token;
 const pending=()=>S.tickets.filter(t=>t.synced!==t.u);
 const pendingHO=()=>(S.handovers||[]).filter(h=>h.synced!==h.u);
-const backlog=()=>pending().length+(S.tombstones||[]).length+pendingHO().length;
+const backlog=()=>pending().length+(S.tombstones||[]).length+(S.hoTomb||[]).length+pendingHO().length;
 const HO_SCOPES=['G','2','4','7'];   // entrance ticket drawers, one per floor
 const isFloorScope=k=>HO_SCOPES.includes(k);
 const boothOf=k=>S.config.booths.find(b=>b.id===k);
@@ -487,13 +487,13 @@ async function syncNow(manual){
   if(!syncOn()||SY.busy)return;
   if(!backlog()&&!manual)return;
   SY.busy=true;drawSync();
-  const batch=pending().slice(0,150),dels=(S.tombstones||[]).slice(0,150);
+  const batch=pending().slice(0,150),dels=(S.tombstones||[]).slice(0,150),hoDels=(S.hoTomb||[]).slice(0,100);
   const sent=batch.map(x=>[x,x.u]);const hoBatch=pendingHO().slice(0,50),hoSent=hoBatch.map(h=>[h,h.u]);
   try{
-    const res=await callScript(syncCfg(),{action:'sync',booths:S.config.booths.map(b=>({...b,name:label(b)})),tickets:batch.map(pack),deleted:dels,handovers:hoBatch.map(h=>({...h,dentxt:denTxt(h.den),synced:undefined}))});
+    const res=await callScript(syncCfg(),{action:'sync',booths:S.config.booths.map(b=>({...b,name:label(b)})),tickets:batch.map(pack),deleted:dels,deletedHO:hoDels,handovers:hoBatch.map(h=>({...h,dentxt:denTxt(h.den),synced:undefined}))});
     sent.forEach(([x,u])=>{x.synced=u;});hoSent.forEach(([h,u])=>{h.synced=u;});
     if(res.conflicts&&res.conflicts.length)conflictNote(res.conflicts.map(c=>c.id));
-    S.tombstones=S.tombstones.filter(x=>!dels.includes(x));
+    S.tombstones=S.tombstones.filter(x=>!dels.includes(x));S.hoTomb=(S.hoTomb||[]).filter(x=>!hoDels.includes(x));
     S.config.sync.lastOk=Date.now();SY.err=null;SY.fails=0;save(true);
   }catch(e){SY.err=e.message;SY.fails++;}
   SY.busy=false;drawSync();
@@ -520,6 +520,11 @@ function reconcileRuns(){
 }
 function mergeRemote(j){
   let changed=false;const conflicts=[];const tomb=new Set(S.tombstones||[]),cut=S.cutoff||0;
+  const hoTomb=new Set(S.hoTomb||[]);
+  const gone=new Set((j.deleted||[]).map(String));   // erased on another iPad
+  if(gone.size){const n=S.tickets.length,m=S.handovers.length;
+    S.tickets=S.tickets.filter(x=>!gone.has(x.uid));S.handovers=S.handovers.filter(x=>!gone.has(x.uid));
+    if(S.tickets.length!==n||S.handovers.length!==m)changed=true;}
   (j.tickets||[]).forEach(r=>{
     if(tomb.has(r.uid)||!r.createdAt||r.createdAt<cut)return;
     const l=tById(r.uid);
@@ -533,7 +538,7 @@ function mergeRemote(j){
   });
   if(!Array.isArray(S.handovers))S.handovers=[];
   (j.handovers||[]).forEach(r=>{
-    if((r.at||0)<cut)return;
+    if((r.at||0)<cut||hoTomb.has(r.uid))return;
     const o={scope:r.scope,drawer:r.drawer,uid:r.uid,at:r.at,since:r.since,seed:r.seed||0,shift:r.shift,shiftKey:r.shiftKey,shiftDate:String(r.shiftKey||'').split('|')[0],by:r.by,expected:r.expected,counted:r.counted,diff:r.diff,
       tickets:r.tickets,den:parseDen(r.dentxt),edits:r.edits,device:r.device,u:r.u,synced:r.u};
     const l=S.handovers.find(x=>x.uid===r.uid);
@@ -550,8 +555,14 @@ async function pullRemote(manual){
     const u=new URL(syncCfg().url);u.searchParams.set('action','changes');u.searchParams.set('since',String(S.pullSeq||0));u.searchParams.set('token',syncCfg().token);
     const r=await fetchT(u.toString(),{},12000);const j=await r.json();
     if(!j||!j.ok)throw new Error('bad reply');
+    const ep=String(j.epoch||'');
+    if(ep&&S.epoch&&ep!==S.epoch){   // someone erased everything from the Sheet menu: clear this iPad too
+      S.tickets=[];S.handovers=[];S.counters={};S.run={};S.groupN={};S.tombstones=[];S.hoTomb=[];S.pullSeq=0;S.epoch=ep;ui.undo=null;
+      save(true);toast('Everything was erased from the Google Sheet. This iPad is cleared too.');render();
+    }
+    else if(ep&&!S.epoch){S.epoch=ep;save(true);}
     if((S.pullSeq||0)>j.seq)S.pullSeq=0;          // the Sheet was reset: read everything again
-    else{
+    else if(!ep||ep===S.epoch){
       const m=mergeRemote(j);S.pullSeq=j.seq;
       if(m.changed){save(true);if(ui.modal||ui.screen==='admin')ui.stale=true;else render();}
       conflictNote(m.conflicts);
@@ -1045,7 +1056,7 @@ function viewAdmin(){
       <div class="btnrow"><button class="btn primary" data-act="save-pin">Change PIN</button><button class="btn" data-act="test-alarm">Test alarm</button><button class="btn ${S.config.sound?'':'ghost'}" data-act="sound">Sounds: ${S.config.sound?'On':'Off'}</button></div></div>
     ${syncCard()}
     <div class="card"><h2>Export</h2><div class="btnrow"><button class="btn" data-act="exp-csv">Export all payments (CSV)</button></div></div>
-    <div class="card"><h2>Start a new day</h2><p class="muted" style="margin:8px 0 14px;font-size:17px">Clears this iPad only. The Google Sheet is cleared from its own Starbound menu.</p><button class="btn danger" data-act="reset">Erase all payments…</button></div>
+    <div class="card"><h2>Start a new day</h2><p class="muted" style="margin:8px 0 14px;font-size:17px">Deletes the payments made on this iPad, everywhere. Other iPads' payments stay.</p><button class="btn danger" data-act="reset">Erase this iPad's payments…</button></div>
   </div></div></div>`;
 }
 
@@ -1248,8 +1259,12 @@ const A={
   'sync-off':async()=>{if(await ask({title:'Disconnect Google Sheets?',body:'Sales stay on this iPad and in the sheet. Nothing new will be sent until you reconnect.',ok:'Disconnect',tone:'danger'})){S.config.sync={...syncCfg(),url:'',token:''};save(true);render();}},
   'exp-csv':()=>download(`starbound-payments-${stamp()}.csv`,csv(),'text/csv'),
   'exp-all':()=>download(`starbound-backup-${stamp()}.json`,JSON.stringify({kind:'starbound-backup',v:2,exportedAt:Date.now(),state:{...S,config:{...S.config,sync:{...S.config.sync,token:''}}}}),'application/json'),
-  reset:async()=>{if(!await ask({title:'Erase all payments?',body:'This removes every payment, group, counter and cash turnover on this iPad only. Your Google Sheet is NOT changed. To clear the Sheet, use the Starbound menu inside the Sheet. This cannot be undone.',ok:'Erase everything',tone:'danger'}))return;
-    S.tickets=[];S.handovers=[];S.counters={};S.run={};S.groupN={};S.cutoff=Date.now();ui.undo=null;save();toast('Erased on this iPad. The Google Sheet is not changed.');render();}
+  reset:async()=>{const on=syncOn();
+    if(!await ask({title:'Erase this iPad\'s payments?',body:on?'This deletes every payment and cash turnover made on THIS iPad. They are also removed from the Google Sheet and from the other iPads. Payments made on other iPads stay. This cannot be undone.':'This deletes every payment and cash turnover on this iPad. This cannot be undone.',ok:'Erase',tone:'danger'}))return;
+    const mine=S.tickets.filter(x=>!x.r),myHO=S.handovers.filter(h=>!h.device||h.device===S.deviceId);
+    if(on){mine.forEach(x=>{if(!S.tombstones.includes(x.uid))S.tombstones.push(x.uid);});myHO.forEach(h=>{if(!S.hoTomb.includes(h.uid))S.hoTomb.push(h.uid);});}
+    S.tickets=S.tickets.filter(x=>x.r);S.handovers=S.handovers.filter(h=>h.device&&h.device!==S.deviceId);
+    S.counters={};S.run={};S.groupN={};ui.undo=null;reconcileRuns();save(true);queueSync(250);toast('Erased the payments made on this iPad');render();}
 };
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
