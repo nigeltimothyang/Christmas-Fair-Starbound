@@ -1030,7 +1030,7 @@ function viewAdmin(){
       <div class="btnrow"><button class="btn primary" data-act="save-pin">Change PIN</button><button class="btn" data-act="test-alarm">Test alarm</button><button class="btn ${S.config.sound?'':'ghost'}" data-act="sound">Sounds: ${S.config.sound?'On':'Off'}</button></div></div>
     ${syncCard()}
     <div class="card"><h2>Export</h2><div class="btnrow"><button class="btn" data-act="exp-csv">Export all payments (CSV)</button></div></div>
-    <div class="card"><h2>Start a new day</h2><p class="muted" style="margin:8px 0 14px;font-size:17px">Clears this iPad. Export first.</p><button class="btn danger" data-act="reset">Erase all payments…</button></div>
+    <div class="card"><h2>Start a new day</h2><p class="muted" style="margin:8px 0 14px;font-size:17px">Clears this iPad only. The Google Sheet is cleared from its own Starbound menu.</p><button class="btn danger" data-act="reset">Erase all payments…</button></div>
   </div></div></div>`;
 }
 
@@ -1220,8 +1220,8 @@ const A={
   'sync-off':async()=>{if(await ask({title:'Disconnect Google Sheets?',body:'Sales stay on this iPad and in the sheet. Nothing new will be sent until you reconnect.',ok:'Disconnect',tone:'danger'})){S.config.sync={...syncCfg(),url:'',token:''};save(true);render();}},
   'exp-csv':()=>download(`starbound-payments-${stamp()}.csv`,csv(),'text/csv'),
   'exp-all':()=>download(`starbound-backup-${stamp()}.json`,JSON.stringify({kind:'starbound-backup',v:2,exportedAt:Date.now(),state:{...S,config:{...S.config,sync:{...S.config.sync,token:''}}}}),'application/json'),
-  reset:async()=>{if(!await ask({title:'Erase all payments?',body:'This removes every payment, group and counter on this iPad. Export a backup first. This cannot be undone.',ok:'Erase everything',tone:'danger'}))return;
-    S.tickets=[];S.counters={};S.run={};S.groupN={};S.cutoff=Date.now();ui.undo=null;save();toast('All payments erased on this iPad. Your Google Sheet keeps its copy.');render();}
+  reset:async()=>{if(!await ask({title:'Erase all payments?',body:'This removes every payment, group, counter and cash turnover on this iPad only. Your Google Sheet is NOT changed. To clear the Sheet, use the Starbound menu inside the Sheet. This cannot be undone.',ok:'Erase everything',tone:'danger'}))return;
+    S.tickets=[];S.handovers=[];S.counters={};S.run={};S.groupN={};S.cutoff=Date.now();ui.undo=null;save();toast('Erased on this iPad. The Google Sheet is not changed.');render();}
 };
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
