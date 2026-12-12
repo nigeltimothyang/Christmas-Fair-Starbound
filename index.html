@@ -424,6 +424,21 @@ function beep(kind){if(!S.config.sound)return;
 /* ------------------------------------------------------- Google Sheets sync */
 const SY={busy:false,err:null,timer:null,fails:0};
 const syncCfg=()=>S.config.sync||{};
+/* One-tap setup: a link that carries the Web app URL and access token, so a new iPad never needs them typed in. */
+const b64u=t=>btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=t=>atob(t.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-t.length%4)%4));
+const setupLink=()=>location.href.split('#')[0]+'#connect='+b64u(JSON.stringify({u:syncCfg().url,t:syncCfg().token}));
+function applyConnectLink(){
+  try{
+    const m=location.hash.match(/connect=([A-Za-z0-9_-]+)/);if(!m)return;
+    const o=JSON.parse(unb64u(m[1]));
+    if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(o.u||'')||!/^[A-Za-z0-9]{8,64}$/.test(o.t||''))return;
+    if(syncCfg().url===o.u&&syncCfg().token===o.t)return;
+    S.config.sync={...syncCfg(),url:o.u,token:o.t};save(true);
+    toast('Connected to Google Sheets');
+    callScript({url:o.u,token:o.t},{action:'ping'}).then(j=>{S.config.sync={...syncCfg(),sheetUrl:j.sheetUrl||'',sheetName:j.name||''};save(true);render();}).catch(()=>{});
+  }catch(e){}
+}
 const syncOn=()=>/^https:\/\/script\.google\.com\//.test(syncCfg().url||'')&&!!syncCfg().token;
 const pending=()=>S.tickets.filter(t=>t.synced!==t.u);
 const pendingHO=()=>(S.handovers||[]).filter(h=>h.synced!==h.u);
@@ -551,7 +566,7 @@ function syncCard(){
   return`<div class="card"><h2>Google Sheets sync<span class="sp"></span><span class="chip ${on?(n?'amber':'green'):''}">${on?(n?n+' waiting':'Connected'):'Not set up'}</span></h2>
     <div class="field"><label for="f-url">Web app URL</label><input id="f-url" value="${esc(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></div>
     <div class="field"><label for="f-tok">Access token</label><input id="f-tok" type="password" value="${esc(c.token||'')}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div>
-    <div class="btnrow"><button class="btn primary" data-act="sync-save">Save &amp; test connection</button>${on?'<button class="btn" data-act="sync-now">Sync now</button>':''}${c.sheetUrl?`<a class="btn ghost" href="${esc(c.sheetUrl)}" target="_blank" rel="noopener">Open Google Sheet</a>`:''}${on?'<button class="btn ghost" data-act="sync-off">Disconnect</button>':''}</div>
+    <div class="btnrow"><button class="btn primary" data-act="sync-save">Save &amp; test connection</button>${on?'<button class="btn" data-act="sync-now">Sync now</button>':''}${c.sheetUrl?`<a class="btn ghost" href="${esc(c.sheetUrl)}" target="_blank" rel="noopener">Open Google Sheet</a>`:''}${on?'<button class="btn" data-act="sync-link">Setup link for other iPads</button><button class="btn ghost" data-act="sync-off">Disconnect</button>':''}</div>
     ${on?`<p class="muted" style="margin-top:12px;font-size:16px">${esc(st.t)}${SY.err?' · '+esc(SY.err):''}</p>`:''}</div>`;
 }
 
@@ -1216,6 +1231,13 @@ const A={
       S.tickets.forEach(x=>{delete x.synced;});save(true);beep('ok');toast('Connected to “'+(j.name||'your Google Sheet')+'”');render();syncNow();}
     catch(e){beep('err');toast('Could not connect: '+e.message);}
   },
+  'sync-link':()=>{ui.modal='synclink';modal(`<div class="fl"><h2>Setup link for other iPads</h2>
+      <p>Send this link to your other iPads (Messages or AirDrop), then open it in Safari. It connects that iPad to the Google Sheet by itself, so nothing needs typing.</p>
+      <textarea id="lnk" class="inp" readonly rows="4" style="width:100%;font-size:14px">${esc(setupLink())}</textarea>
+      <p class="muted" style="font-size:15px">Anyone with this link can send data to your Sheet. Share it only with your own iPads. Never post it.</p>
+      <div class="btnrow"><button class="btn primary" data-act="sync-link-copy">Copy link</button><button class="btn ghost" data-act="m-no">Close</button></div></div>`,'hopop');},
+  'sync-link-copy':async()=>{const t=setupLink(),a=$('#lnk');
+    try{await navigator.clipboard.writeText(t);beep('ok');toast('Link copied');}catch(e){if(a){a.focus();a.select();a.setSelectionRange(0,t.length);}toast('Press and hold the link, then tap Copy');}},
   'sync-now':()=>syncNow(true),
   'sync-off':async()=>{if(await ask({title:'Disconnect Google Sheets?',body:'Sales stay on this iPad and in the sheet. Nothing new will be sent until you reconnect.',ok:'Disconnect',tone:'danger'})){S.config.sync={...syncCfg(),url:'',token:''};save(true);render();}},
   'exp-csv':()=>download(`starbound-payments-${stamp()}.csv`,csv(),'text/csv'),
@@ -1252,6 +1274,7 @@ keepAwake();
 try{if('serviceWorker'in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});if(window.caches)caches.keys().then(k=>k.filter(n=>n.startsWith('starbound-')).forEach(n=>caches.delete(n))).catch(()=>{});}catch(e){}   // retire the old offline cache
 try{ui.remote=JSON.parse(localStorage.getItem(KEY+'.remote')||'null');}catch(e){}
 setInterval(()=>{if(syncOn()&&!SY.busy&&backlog()&&navigator.onLine!==false)syncNow();},20000);
+applyConnectLink();
 queueSync(1500);setTimeout(()=>{if(syncOn())pullRemote();},2500);
 
 render();
