@@ -507,7 +507,10 @@ async function syncNow(manual){
 }
 function conflictNote(ids){
   ids=[...new Set(ids)].filter(Boolean);if(!ids.length)return;beep('err');
-  toast('Changed on two iPads at once: '+ids.slice(0,3).join(', ')+(ids.length>3?' and more':'')+'. The newest change was kept. Check History.');
+  const msg='Changed on two iPads at once: '+ids.slice(0,3).join(', ')+(ids.length>3?' and more':'')+'. The newest change was kept. Check History.';
+  if(ui.modal==='hist'){ui.histNote=msg;redrawHist();}          // pop-ups hide toasts, so show it inside History
+  else if(ui.modal)ui.lateNote=msg;                                // or right after the open pop-up closes
+  else toast(msg);
 }
 const parseDen=t=>{const m={};String(t||'').split(',').forEach(x=>{const p=x.trim().split('x');if(p.length===2&&DEN.includes(+p[0])&&+p[1])m[+p[0]]=+p[1];});return Object.keys(m).length?m:null;};
 /* Fold what other iPads did (read from the Sheet) into this iPad's own record. Unsent local changes are never overwritten. */
@@ -720,6 +723,7 @@ function modal(html,cls=''){
 }
 function closeModal(val){
   $('#modal-root').innerHTML='';const r=modalResolve;modalResolve=null;ui.modal=null;if(r)r(val===undefined?null:val);
+  if(ui.lateNote){const m=ui.lateNote;ui.lateNote='';setTimeout(()=>{if(!ui.modal)toast(m);},80);}
 }
 function ask({title,body,ok='Confirm',cancel='Cancel',tone='primary'}){
   return new Promise(res=>{modalResolve=res;ui.modal='ask';
@@ -1096,9 +1100,9 @@ function render(){
 }
 function hoPending(){
   if(ui.screen!=='booth'||!ui.floor)return null;const b=booth();if(!b||!isEnt(b))return null;
-  const L=S.config.shifts.map((sh,i)=>({sh,i})).filter(x=>shiftState(ui.floor,x.sh)==='open'&&hoCalc(ui.floor,x.sh).tix>0)
+  const L=S.config.shifts.map((sh,i)=>({sh,i})).filter(x=>shiftState(ui.floor,x.sh)==='open')
     .sort((x,y)=>x.sh.start-y.sh.start);
-  if(!L.length)return null;   // nothing sold in the ended shifts, or all already checked
+  if(!L.length)return null;   // every ended shift is already checked (a shift with no sales still counts: the seed money is in the drawer)
   const f=L[0];
   return{sh:f.sh,idx:f.i,more:L.length-1,key:ui.floor+'|'+shiftKey(f.sh),cash:hoCalc(ui.floor,f.sh).expected};
 }
@@ -1113,7 +1117,7 @@ function shiftEndCheck(){
   const key=p?p.key:'';if(key!==ui.hoKey){ui.hoKey=key;if(!ui.modal)render();}
   if(p&&!ui.modal&&ui.hoShown!==p.key){ui.hoShown=p.key;ui.modal='hoend';beep('chime');navigator.vibrate&&navigator.vibrate([400,150,400]);
     modal(`<div class="hoend"><h2>Shift ended</h2><p>The <b>${esc(shiftLbl(p.sh))}</b> shift${p.sh.name?' ('+esc(p.sh.name)+')':''} on <b>${esc(floorName(ui.floor))}</b> has ended.</p>
-      <div class="big">${peso(p.cash)}</div><p class="muted" style="text-align:center">in ticket cash to hand over. The officer in charge must approve the turnover.</p>
+      <div class="big">${peso(p.cash)}</div><p class="muted" style="text-align:center">should be in the drawer. The officer in charge must approve the turnover.</p>
       <div class="btnrow"><button class="btn ghost" data-act="m-no">Later</button><button class="btn primary" data-act="ho-approve">Approve turnover</button></div></div>`);}
 }
 function tick(){
