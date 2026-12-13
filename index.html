@@ -887,7 +887,8 @@ const clockS=ts=>{const d=new Date(ts),n=new Date();const tm=d.toLocaleTimeStrin
 const hTabs=on=>`<div class="htabs" role="tablist"><button role="tab" aria-selected="${on!=='t'}" class="${on!=='t'?'on':''}" data-act="hview" data-k="">Sales</button><button role="tab" aria-selected="${on==='t'}" class="${on==='t'?'on':''}" data-act="hview" data-k="t">Turnovers</button></div>`;
 /* Turnovers are listed by shift, not by the time they were approved: the latest shift on top, the earliest at the bottom. */
 const hoStart=x=>{const n=parseFloat(String(x.shiftKey||'').split('|')[1]);return isFinite(n)?n:0;};
-const hoOrder=(x,y)=>String(y.shiftDate||'').localeCompare(String(x.shiftDate||''))||hoStart(y)-hoStart(x)||y.at-x.at;
+const floorRank=sc=>({'7':4,'4':3,'2':2,'G':1})[sc]||0;   // within a shift: 7th floor on top, ground floor at the bottom
+const hoOrder=(x,y)=>String(y.shiftDate||'').localeCompare(String(x.shiftDate||''))||hoStart(y)-hoStart(x)||floorRank(y.scope)-floorRank(x.scope)||y.at-x.at;
 /* each shift gets its own colour, so shifts can be told apart at a glance */
 function shiftChip(x){
   const st=hoStart(x),day=String(x.shift||'')==='Whole day',hue=day?215:Math.round(((st-8+16)%8)*45+20)%360;
@@ -898,14 +899,14 @@ function shiftChip(x){
 const mm=c=>c.split(' ').map(t=>/fr$/.test(t)?'minmax(0,'+t+')':t).join(' ');
 function histTurnovers(b){
   const fl=ui.hfloor||'',all=[...S.handovers].sort(hoOrder),L=fl?all.filter(x=>x.scope===fl):all;
-  const cols='172px 1.1fr 74px 1fr 1fr 1.1fr 1fr 78px';
+  const cols='172px 1.45fr 74px 1fr 1fr 1fr .9fr 78px';
   /* end-of-day totals: the seed money stays in each drawer, so it is added once per drawer and never once per turnover */
   const out=L.reduce((n,x)=>n+x.counted-(x.seed||0),0),last={};L.slice().sort((x,y)=>x.at-y.at).forEach(x=>{last[x.scope]=x.seed||0;});
   const seeds=Object.values(last).reduce((n,v)=>n+v,0);
   const rows=L.map(x=>`<div class="hr" style="--cols:${mm(cols)}"><span>${shiftChip(x)}</span><span>${esc(x.drawer||scopeName(x.scope))}</span><span>${x.tickets}</span><span>${peso(x.expected)}</span><span>${peso(x.counted)}</span><span class="${x.diff===0?'dok':'dbad'}">${x.diff===0?'Matches':x.diff<0?'Short '+peso(-x.diff):'Over '+peso(x.diff)}</span><span>${esc(x.by||'')}${x.edits?' <i class="edt">edited</i>':''}</span><span><button class="btn ghost sm" data-act="ho-edit" data-k="${esc(x.uid)}">Edit</button></span></div>`).join('');
   return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${hTabs('t')}
     <div class="hfl" role="group" aria-label="Filter by floor"><button class="${fl?'':'on'}" data-act="hfloor" data-k=""><em>All</em><small>All floors</small><b>${all.length}</b></button>${FLOORS.map(f=>{const n=all.filter(x=>x.scope===f[0]).length;return`<button class="${fl===f[0]?'on':''}" data-act="hfloor" data-k="${f[0]}"><em>${f[0]==='G'?'G':f[0]+'F'}</em><small>${f[1]}</small><b>${n}</b></button>`;}).join('')}</div>
-    <div class="hl"><div class="hr head" style="--cols:${mm(cols)}">${['Shift','Drawer','Tickets','Should be','Counted','Result','Checked by',''].map(h=>`<span>${h}</span>`).join('')}</div>${rows||'<p style="padding:24px 4px">No turnovers yet.</p>'}</div>${L.length?`<div class="htot"><span>Cash taken out<b>${peso(out)}</b></span><span>Seed money in drawers<small>counted once</small><b>${peso(seeds)}</b></span><span>Total<b>${peso(out+seeds)}</b></span></div>`:''}`;
+    <div class="hl"><div class="hr head" style="--cols:${mm(cols)}">${['Shift','Floor','Tickets','Should be','Counted','Result','Checked by',''].map(h=>`<span>${h}</span>`).join('')}</div>${rows||'<p style="padding:24px 4px">No turnovers yet.</p>'}</div>${L.length?`<div class="htot"><span>Cash taken out<b>${peso(out)}</b></span><span>Seed money in drawers<small>counted once</small><b>${peso(seeds)}</b></span><span>Total<b>${peso(out+seeds)}</b></span></div>`:''}`;
 }
 /* Redraw the open History in place (keeps the scroll position) so other iPads' sales appear without closing it. */
 const histNote=()=>ui.histNote?`<div class="hnote" role="status">${esc(ui.histNote)}</div>`:'';
