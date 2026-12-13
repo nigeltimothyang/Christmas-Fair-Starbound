@@ -235,8 +235,9 @@ main{flex:1;min-height:0;overflow:hidden;position:relative}
 /* ---------- Overlays ---------- */
 .ov{position:fixed;inset:0;background:rgba(3,6,16,.78);display:grid;place-items:center;padding:20px;z-index:50;overflow:auto}
 .dlg{width:min(520px,100%);background:var(--deck);border-radius:30px;padding:26px;display:flex;flex-direction:column;gap:16px;max-height:100%;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.dlg.hist{width:min(780px,100%);height:min(720px,100%);gap:12px}
+.dlg.hist{width:min(960px,100%);height:min(720px,100%);gap:12px}
 .hbtns{display:flex;gap:8px}
+.shp{display:inline-block;white-space:nowrap;padding:6px 10px;font-size:15px;border-radius:10px;font-weight:800;color:hsl(var(--sh) 90% 78%);background:hsl(var(--sh) 60% 50%/.18);border:2px solid hsl(var(--sh) 75% 62%/.75);border-left-width:7px}
 .hnote{background:var(--t1,#243);border-left:4px solid var(--hi,#6cf);padding:10px 14px;border-radius:10px;font-weight:600}
 .hh{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hsum{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
@@ -244,7 +245,7 @@ main{flex:1;min-height:0;overflow:hidden;position:relative}
 .hsum b{font-size:30px;line-height:1.1;font-weight:800}.hsum b.big{font-size:42px;color:var(--go)}
 .hl{flex:1;min-height:0;overflow:auto}
 .hr{display:grid;grid-template-columns:var(--cols);gap:8px;align-items:center;padding:11px 6px;border-top:1px solid rgba(255,255,255,.08);font-size:18px}
-.hr.head{position:sticky;top:0;background:var(--deck);color:var(--mist);font-size:15px;border-top:0;z-index:1}
+.hr>span{min-width:0}.hr.head{position:sticky;top:0;background:var(--deck);color:var(--mist);font-size:15px;border-top:0;z-index:1}
 .hr.void{opacity:.6}.hr.void .amt{text-decoration:line-through}.hr .vr{color:var(--rose);font-size:15px}
 .hbtn{padding:0 18px}
 .dlg.enter{animation:rise .16s ease-out}
@@ -884,16 +885,27 @@ function syncBox(){return`<div class="stat"><div><div class="clk" id="clk">${clo
 const clockS=ts=>{const d=new Date(ts),n=new Date();const tm=d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'});
   return d.toDateString()===n.toDateString()?tm:d.toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' '+tm;};
 const hTabs=on=>`<div class="htabs" role="tablist"><button role="tab" aria-selected="${on!=='t'}" class="${on!=='t'?'on':''}" data-act="hview" data-k="">Sales</button><button role="tab" aria-selected="${on==='t'}" class="${on==='t'?'on':''}" data-act="hview" data-k="t">Turnovers</button></div>`;
+/* Turnovers are listed by shift, not by the time they were approved: the latest shift on top, the earliest at the bottom. */
+const hoStart=x=>{const n=parseFloat(String(x.shiftKey||'').split('|')[1]);return isFinite(n)?n:0;};
+const hoOrder=(x,y)=>String(y.shiftDate||'').localeCompare(String(x.shiftDate||''))||hoStart(y)-hoStart(x)||y.at-x.at;
+/* each shift gets its own colour, so shifts can be told apart at a glance */
+function shiftChip(x){
+  const st=hoStart(x),day=String(x.shift||'')==='Whole day',hue=day?215:Math.round(((st-8+16)%8)*45+20)%360;
+  const d=x.shiftDate&&x.shiftDate!==dayKey(Date.now())?new Date(x.shiftDate+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' · ':'';
+  return`<span class="shp" style="--sh:${hue}">${d}${esc(x.shift||'–')}</span>`;
+}
+/* fixed column widths (minmax 0) so every row lines up with the header, whatever the text inside */
+const mm=c=>c.split(' ').map(t=>/fr$/.test(t)?'minmax(0,'+t+')':t).join(' ');
 function histTurnovers(b){
-  const fl=ui.hfloor||'',all=[...S.handovers].sort((x,y)=>y.at-x.at),L=fl?all.filter(x=>x.scope===fl):all;
-  const cols='1.3fr 1.2fr .7fr 1fr 1fr 1fr 1.3fr .8fr';
+  const fl=ui.hfloor||'',all=[...S.handovers].sort(hoOrder),L=fl?all.filter(x=>x.scope===fl):all;
+  const cols='172px 1.1fr 74px 1fr 1fr 1.1fr 1fr 78px';
   /* end-of-day totals: the seed money stays in each drawer, so it is added once per drawer and never once per turnover */
   const out=L.reduce((n,x)=>n+x.counted-(x.seed||0),0),last={};L.slice().sort((x,y)=>x.at-y.at).forEach(x=>{last[x.scope]=x.seed||0;});
   const seeds=Object.values(last).reduce((n,v)=>n+v,0);
-  const rows=L.map(x=>`<div class="hr" style="--cols:${cols}"><span>${x.shiftDate&&x.shiftDate!==dayKey(Date.now())?new Date(x.shiftDate+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' ':''}${esc(x.shift||'–')}</span><span>${esc(x.drawer||scopeName(x.scope))}</span><span>${x.tickets}</span><span>${peso(x.expected)}</span><span>${peso(x.counted)}</span><span class="${x.diff===0?'dok':'dbad'}">${x.diff===0?'Matches':x.diff<0?'Short '+peso(-x.diff):'Over '+peso(x.diff)}</span><span>${esc(x.by||'')}${x.edits?' <i class="edt">edited</i>':''}</span><span><button class="btn ghost sm" data-act="ho-edit" data-k="${esc(x.uid)}">Edit</button></span></div>`).join('');
+  const rows=L.map(x=>`<div class="hr" style="--cols:${mm(cols)}"><span>${shiftChip(x)}</span><span>${esc(x.drawer||scopeName(x.scope))}</span><span>${x.tickets}</span><span>${peso(x.expected)}</span><span>${peso(x.counted)}</span><span class="${x.diff===0?'dok':'dbad'}">${x.diff===0?'Matches':x.diff<0?'Short '+peso(-x.diff):'Over '+peso(x.diff)}</span><span>${esc(x.by||'')}${x.edits?' <i class="edt">edited</i>':''}</span><span><button class="btn ghost sm" data-act="ho-edit" data-k="${esc(x.uid)}">Edit</button></span></div>`).join('');
   return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${hTabs('t')}
     <div class="hfl" role="group" aria-label="Filter by floor"><button class="${fl?'':'on'}" data-act="hfloor" data-k=""><em>All</em><small>All floors</small><b>${all.length}</b></button>${FLOORS.map(f=>{const n=all.filter(x=>x.scope===f[0]).length;return`<button class="${fl===f[0]?'on':''}" data-act="hfloor" data-k="${f[0]}"><em>${f[0]==='G'?'G':f[0]+'F'}</em><small>${f[1]}</small><b>${n}</b></button>`;}).join('')}</div>
-    <div class="hl"><div class="hr head" style="--cols:${cols}">${['Shift','Drawer','Count','Should be','Counted','Result','Checked by',''].map(h=>`<span>${h}</span>`).join('')}</div>${rows||'<p style="padding:24px 4px">No turnovers yet.</p>'}</div>${L.length?`<div class="htot"><span>Cash taken out<b>${peso(out)}</b></span><span>Seed money in drawers<small>counted once</small><b>${peso(seeds)}</b></span><span>Total<b>${peso(out+seeds)}</b></span></div>`:''}`;
+    <div class="hl"><div class="hr head" style="--cols:${mm(cols)}">${['Shift','Drawer','Tickets','Should be','Counted','Result','Checked by',''].map(h=>`<span>${h}</span>`).join('')}</div>${rows||'<p style="padding:24px 4px">No turnovers yet.</p>'}</div>${L.length?`<div class="htot"><span>Cash taken out<b>${peso(out)}</b></span><span>Seed money in drawers<small>counted once</small><b>${peso(seeds)}</b></span><span>Total<b>${peso(out+seeds)}</b></span></div>`:''}`;
 }
 /* Redraw the open History in place (keeps the scroll position) so other iPads' sales appear without closing it. */
 const histNote=()=>ui.histNote?`<div class="hnote" role="status">${esc(ui.histNote)}</div>`:'';
@@ -918,11 +930,11 @@ function histHTML(b){
   const rows=L.map(x=>{
     const cells=ent?[clockS(x.createdAt),esc(floorName(x.floor)||'–'),x.pax,`<span class="amt">${peso(x.total)}</span>`,peso(x.tendered||x.total),peso(x.change||0),eb(x)]
       :[clockS(x.createdAt),x.id,`<span class="amt">${peso(x.total)}</span>`,x.status==='void'?'Void':stl[x.status],x.admittedAt?clock(x.admittedAt):'–',x.releasedAt?clock(x.releasedAt):'–',eb(x)];
-    return`<div class="hr ${x.status==='void'?'void':''}" style="--cols:${cols}">${cells.map((c,i)=>`<span>${c}</span>`).join('')}${x.status==='void'?`<span class="vr" style="grid-column:1/-1">Voided${x.voidReason?': '+esc(x.voidReason):''}${x.voidAt?' at '+clock(x.voidAt):''}</span>`:''}</div>`;}).join('');
+    return`<div class="hr ${x.status==='void'?'void':''}" style="--cols:${mm(cols)}">${cells.map((c,i)=>`<span>${c}</span>`).join('')}${x.status==='void'?`<span class="vr" style="grid-column:1/-1">Voided${x.voidReason?': '+esc(x.voidReason):''}${x.voidAt?' at '+clock(x.voidAt):''}</span>`:''}</div>`;}).join('');
   return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${ent?hTabs(''):''}
     <div class="hsum"><div><small>${fl?'Collected · '+esc(floorName(fl)):'Total collected'}</small><b class="big">${peso(cash)}</b></div><div><small>${ent?(fl?'Tickets sold · '+esc(floorName(fl)):'Tickets sold'):ses(b)?'Groups paid':one(b)?'Players':'People paid'}</small><b>${qty}</b>${vd?`<span class="muted" style="font-size:14px">${vd} voided, not counted</span>`:''}</div></div>
     ${ent?`<div class="hfl" role="group" aria-label="Filter by floor"><button class="${fl?'':'on'}" data-act="hfloor" data-k=""><em>All</em><small>All floors</small><b>${peso(ALL.filter(x=>x.status!=='void').reduce((s,x)=>s+x.total,0))}</b></button>${FLOORS.map(f=>{const m=ALL.filter(x=>x.floor===f[0]&&x.status!=='void');return`<button class="${fl===f[0]?'on':''}" data-act="hfloor" data-k="${f[0]}"><em>${f[0]==='G'?'G':f[0]+'F'}</em><small>${f[1]}</small><b>${peso(m.reduce((s,x)=>s+x.total,0))}</b></button>`;}).join('')}</div>`:''}
-    <div class="hl"><div class="hr head" style="--cols:${cols}">${head.map(h=>`<span>${h}</span>`).join('')}</div>${rows||`<p style="padding:24px 4px">${fl?'No sales on this floor yet.':'Nothing recorded yet.'}</p>`}</div>`;
+    <div class="hl"><div class="hr head" style="--cols:${mm(cols)}">${head.map(h=>`<span>${h}</span>`).join('')}</div>${rows||`<p style="padding:24px 4px">${fl?'No sales on this floor yet.':'Nothing recorded yet.'}</p>`}</div>`;
 }
 function viewHome(){
   const list=allTickets(),B=S.config.booths;
