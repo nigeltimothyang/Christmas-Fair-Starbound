@@ -237,6 +237,7 @@ main{flex:1;min-height:0;overflow:hidden;position:relative}
 .dlg{width:min(520px,100%);background:var(--deck);border-radius:30px;padding:26px;display:flex;flex-direction:column;gap:16px;max-height:100%;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .dlg.hist{width:min(780px,100%);height:min(720px,100%);gap:12px}
 .hbtns{display:flex;gap:8px}
+.hnote{background:var(--t1,#243);border-left:4px solid var(--hi,#6cf);padding:10px 14px;border-radius:10px;font-weight:600}
 .hh{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hsum{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
 .hsum>div{background:rgba(255,255,255,.06);border-radius:20px;padding:10px 16px;display:flex;flex-direction:column}
@@ -530,11 +531,11 @@ function mergeRemote(j){
     if(tomb.has(r.uid)||!r.createdAt||r.createdAt<cut)return;
     const l=tById(r.uid);
     if(!l){S.tickets.push({uid:r.uid,id:r.id,n:0,boothId:r.boothId,pax:r.pax,price:r.price,total:r.total,tendered:r.tendered,change:r.change,status:r.status,createdAt:r.createdAt,
-      admittedAt:r.admittedAt||null,releasedAt:r.releasedAt||null,voidReason:r.voidReason||'',voidAt:r.status==='void'?r.u:null,staff:'',floor:r.floor||'',u:r.u,synced:r.u,r:1});changed=true;return;}
+      admittedAt:r.admittedAt||null,releasedAt:r.releasedAt||null,voidReason:r.voidReason||'',voidAt:r.status==='void'?r.u:null,staff:'',floor:String(r.floor||''),u:r.u,synced:r.u,r:1});changed=true;return;}
     if(r.u===l.u){l.synced=l.u;return;}
     const clean=l.synced===l.u;
     if(clean&&r.u>l.u){Object.assign(l,{pax:r.pax,price:r.price,total:r.total,tendered:r.tendered,change:r.change,status:r.status,admittedAt:r.admittedAt||null,releasedAt:r.releasedAt||null,
-      voidReason:r.voidReason||'',floor:r.floor||'',u:r.u,synced:r.u});if(r.status==='void'&&!l.voidAt)l.voidAt=r.u;changed=true;}
+      voidReason:r.voidReason||'',floor:String(r.floor||''),u:r.u,synced:r.u});if(r.status==='void'&&!l.voidAt)l.voidAt=r.u;changed=true;}
     else if(!clean&&r.u!==l.synced)conflicts.push(l.id);   // we have an unsent edit and so did someone else
   });
   if(!Array.isArray(S.handovers))S.handovers=[];
@@ -559,7 +560,10 @@ async function pullRemote(manual){
     const ep=String(j.epoch||'');
     if(ep&&S.epoch&&ep!==S.epoch){   // someone erased everything from the Sheet menu: clear this iPad too
       S.tickets=[];S.handovers=[];S.counters={};S.run={};S.groupN={};S.tombstones=[];S.hoTomb=[];S.pullSeq=0;S.epoch=ep;ui.undo=null;
-      save(true);toast('Everything was erased from the Google Sheet. This iPad is cleared too.');render();
+      save(true);ui.se=null;ui.hoe=null;
+      const msg='Everything was erased from the Google Sheet. This iPad is cleared too.';
+      if(ui.modal==='hist'){ui.histNote=msg;redrawHist();setTimeout(()=>{ui.histNote='';if(ui.modal==='hist')redrawHist();},8000);}
+      else{if(ui.modal)closeModal(null);render();toast(msg);}
     }
     else if(ep&&!S.epoch){S.epoch=ep;save(true);}
     if((S.pullSeq||0)>j.seq)S.pullSeq=0;          // the Sheet was reset: read everything again
@@ -883,11 +887,12 @@ function histTurnovers(b){
   const out=L.reduce((n,x)=>n+x.counted-(x.seed||0),0),last={};L.slice().sort((x,y)=>x.at-y.at).forEach(x=>{last[x.scope]=x.seed||0;});
   const seeds=Object.values(last).reduce((n,v)=>n+v,0);
   const rows=L.map(x=>`<div class="hr" style="--cols:${cols}"><span>${x.shiftDate&&x.shiftDate!==dayKey(Date.now())?new Date(x.shiftDate+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' ':''}${esc(x.shift||'–')}</span><span>${esc(x.drawer||scopeName(x.scope))}</span><span>${x.tickets}</span><span>${peso(x.expected)}</span><span>${peso(x.counted)}</span><span class="${x.diff===0?'dok':'dbad'}">${x.diff===0?'Matches':x.diff<0?'Short '+peso(-x.diff):'Over '+peso(x.diff)}</span><span>${esc(x.by||'')}${x.edits?' <i class="edt">edited</i>':''}</span><span><button class="btn ghost sm" data-act="ho-edit" data-k="${esc(x.uid)}">Edit</button></span></div>`).join('');
-  return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${hTabs('t')}
+  return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${hTabs('t')}
     <div class="hfl" role="group" aria-label="Filter by floor"><button class="${fl?'':'on'}" data-act="hfloor" data-k=""><em>All</em><small>All floors</small><b>${all.length}</b></button>${FLOORS.map(f=>{const n=all.filter(x=>x.scope===f[0]).length;return`<button class="${fl===f[0]?'on':''}" data-act="hfloor" data-k="${f[0]}"><em>${f[0]==='G'?'G':f[0]+'F'}</em><small>${f[1]}</small><b>${n}</b></button>`;}).join('')}</div>
     <div class="hl"><div class="hr head" style="--cols:${cols}">${['Shift','Drawer','Count','Should be','Counted','Result','Checked by',''].map(h=>`<span>${h}</span>`).join('')}</div>${rows||'<p style="padding:24px 4px">No turnovers yet.</p>'}</div>${L.length?`<div class="htot"><span>Cash taken out<b>${peso(out)}</b></span><span>Seed money in drawers<small>counted once</small><b>${peso(seeds)}</b></span><span>Total<b>${peso(out+seeds)}</b></span></div>`:''}`;
 }
 /* Redraw the open History in place (keeps the scroll position) so other iPads' sales appear without closing it. */
+const histNote=()=>ui.histNote?`<div class="hnote" role="status">${esc(ui.histNote)}</div>`:'';
 function redrawHist(){
   const b=booth();if(!b||ui.modal!=='hist')return;
   const d=$('.dlg'),l=d&&d.querySelector('.hl'),a=d?d.scrollTop:0,c=l?l.scrollTop:0;
@@ -910,7 +915,7 @@ function histHTML(b){
     const cells=ent?[clockS(x.createdAt),esc(floorName(x.floor)||'–'),x.pax,`<span class="amt">${peso(x.total)}</span>`,peso(x.tendered||x.total),peso(x.change||0),eb(x)]
       :[clockS(x.createdAt),x.id,`<span class="amt">${peso(x.total)}</span>`,x.status==='void'?'Void':stl[x.status],x.admittedAt?clock(x.admittedAt):'–',x.releasedAt?clock(x.releasedAt):'–',eb(x)];
     return`<div class="hr ${x.status==='void'?'void':''}" style="--cols:${cols}">${cells.map((c,i)=>`<span>${c}</span>`).join('')}${x.status==='void'?`<span class="vr" style="grid-column:1/-1">Voided${x.voidReason?': '+esc(x.voidReason):''}${x.voidAt?' at '+clock(x.voidAt):''}</span>`:''}</div>`;}).join('');
-  return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${ent?hTabs(''):''}
+  return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${ent?hTabs(''):''}
     <div class="hsum"><div><small>${fl?'Collected · '+esc(floorName(fl)):'Total collected'}</small><b class="big">${peso(cash)}</b></div><div><small>${ent?(fl?'Tickets sold · '+esc(floorName(fl)):'Tickets sold'):ses(b)?'Groups paid':one(b)?'Players':'People paid'}</small><b>${qty}</b>${vd?`<span class="muted" style="font-size:14px">${vd} voided, not counted</span>`:''}</div></div>
     ${ent?`<div class="hfl" role="group" aria-label="Filter by floor"><button class="${fl?'':'on'}" data-act="hfloor" data-k=""><em>All</em><small>All floors</small><b>${peso(ALL.filter(x=>x.status!=='void').reduce((s,x)=>s+x.total,0))}</b></button>${FLOORS.map(f=>{const m=ALL.filter(x=>x.floor===f[0]&&x.status!=='void');return`<button class="${fl===f[0]?'on':''}" data-act="hfloor" data-k="${f[0]}"><em>${f[0]==='G'?'G':f[0]+'F'}</em><small>${f[1]}</small><b>${peso(m.reduce((s,x)=>s+x.total,0))}</b></button>`;}).join('')}</div>`:''}
     <div class="hl"><div class="hr head" style="--cols:${cols}">${head.map(h=>`<span>${h}</span>`).join('')}</div>${rows||`<p style="padding:24px 4px">${fl?'No sales on this floor yet.':'Nothing recorded yet.'}</p>`}</div>`;
@@ -1135,7 +1140,7 @@ let lastTouch=Date.now();
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastTouch=Date.now();},{passive:true,capture:true}));
 (function pollLoop(){
   if(syncOn()&&navigator.onLine!==false&&document.visibilityState!=='hidden')pullRemote();
-  setTimeout(pollLoop,Date.now()-lastTouch<90000?2000:6000);
+  setTimeout(pollLoop,(Date.now()-lastTouch<90000||ui.modal==='hist')?2000:6000);
 })();
 
 /* -------------------------------------------------------------- events */
@@ -1217,7 +1222,7 @@ const A={
     S.handovers.push({scope:h.scope,drawer:scopeName(h.scope),uid:'H'+S.deviceId+now.toString(36),at:now,since:c.since,shift:shiftLbl(sh),shiftKey:shiftKey(sh),shiftDate:dayKey(now),by:h.by.trim(),seed:c.seed,expected:c.expected,counted:h.counted,diff:h.counted-c.expected,tickets:c.tix,den:h.den||null,device:S.deviceId,u:now});
     ui.adminUntil=0;closeModal(null);beep('ok');toast(scopeName(h.scope)+' · '+shiftLbl(sh)+' turnover confirmed',true);save();queueSync(300);render();},
   'hist-refresh':async()=>{await pullRemote(true);redrawHist();},
-  hist:()=>{const b=booth();if(!b)return;ui.hfloor='';ui.hview='';ui.modal='hist';modal(histHTML(b),'hist');},
+  hist:()=>{const b=booth();if(!b)return;ui.histNote='';ui.hfloor='';ui.hview='';ui.modal='hist';modal(histHTML(b),'hist');},
   home:()=>{ui.screen='home';ui.bid=null;ui.floor='';ui.hfloor='';ui.hoShown=null;ui.hoKey='';clearToast();render();if(syncOn())pullRemote();},
   admin:async()=>{if(ui.screen!=='admin')ui.from=ui.screen;clearToast();if(await requireAdmin()){ui.screen='admin';ui.edit=ui.bid;render();}},
   'admin-back':()=>{clearToast();ui.screen=ui.from==='booth'&&ui.bid?'booth':'home';render();},
