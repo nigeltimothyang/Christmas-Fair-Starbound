@@ -255,9 +255,11 @@ main{flex:1;min-height:0;overflow:hidden;position:relative}
 .reasons{display:flex;flex-direction:column;gap:10px}
 .reasons button{min-height:60px;border-radius:16px;background:var(--raise);font-weight:700;text-align:left;padding:0 20px}
 .reasons button[aria-pressed=true]{background:var(--planet);color:var(--planet-ink)}
-.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.keypad button{height:76px;border-radius:20px;background:var(--raise);font-size:28px;font-weight:800}
-.keypad button:active{filter:brightness(1.4)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.5vh,14px)}
+.keypad button{height:clamp(62px,10vh,104px);border-radius:26px;background:var(--raise);font-size:clamp(30px,4.6vh,42px);font-weight:700}
+.keypad button:active{filter:brightness(1.5);transform:scale(.97)}
+body:has(#hobar:not([hidden])) .ov{padding-bottom:84px}   /* keep pop-ups clear of the orange turnover bar */
+@media (max-height:760px){.kdisp{font-size:46px;min-height:62px}.knote{min-height:26px;font-size:19px}.dlg{padding:18px;gap:10px}}
 .kdisp{text-align:center;font-size:60px;font-weight:900;line-height:1.1;min-height:84px;color:var(--ice)}
 .knote{text-align:center;min-height:34px;font-size:22px;font-weight:750;color:var(--mist)}
 .knote.ok{color:var(--go)}.knote.bad{color:var(--rose)}
