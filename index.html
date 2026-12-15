@@ -976,13 +976,12 @@ function viewHome(){
   const goal=+S.config.goal||0,pct=goal?Math.min(100,Math.round(totC/goal*100)):0;
   const stack=totC?st.filter(x=>x.cash).map(x=>`<i style="flex:${x.cash};background:${x.b.color}"></i>`).join(''):'';
   const rows=st.map(x=>`<div class="srow"><span class="sn"><i style="background:${x.b.color}"></i>${esc(x.b.name)}</span><span class="sb" aria-hidden="true"><i style="width:${Math.round(x.cash/maxC*100)}%;background:${x.b.color}"></i></span><span class="sp">${x.people} ${isEnt(x.b)?plural(x.people,'ticket'):isSes(x.b)?plural(x.people,'group'):one(x.b)?plural(x.people,'player'):plural(x.people,'person','people')}</span><b>${peso(x.cash)}</b></div>`).join('');
-  const rem=ui.remote&&syncOn()?` Includes Google Sheet data from ${clock(ui.remote.at)}.`:'';
   return`<div class="home">${entCard}<div class="bgrid">${cards}</div>
     <section class="sum pl5" aria-label="Sales summary"><div class="sum-l"><small>Sales so far</small><div class="tot">${peso(totC)}</div>
       <div class="stack-bar" aria-hidden="true">${stack}</div>
       ${goal?`<div class="goal"><small>Goal ${peso(goal)} · ${pct}%</small><div class="gb"><i style="width:${pct}%"></i></div></div>`:''}
       <div class="mini2"><span><b>${ent?ent.people:0}</b> entrance ${plural(ent?ent.people:0,'ticket')}</span><span><b>${totP}</b> ride and booth entries</span></div></div>
-      <div class="sum-r">${rows}<div class="foot">Voided payments are not counted.${rem}${(()=>{const h=S.handovers[S.handovers.length-1];return h?` Last turnover: ${esc(h.shift||'')} ${esc(scopeName(h.scope||''))}, checked by ${esc(h.by||'')}.`:'';})()}</div></div></section></div>`;
+      <div class="sum-r">${rows}</div></section></div>`;
 }
 
 function segs(n,cap,cls,numbered){
