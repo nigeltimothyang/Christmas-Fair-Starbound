@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Booth Console">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0a1124">
 <meta name="color-scheme" content="dark">
 <title>Starbound Booth Console</title>
@@ -71,7 +71,7 @@ b,strong{font-weight:800}
 a.btn{text-decoration:none;color:inherit}
 
 /* ---------- Shell ---------- */
-#root{height:100%;display:flex;flex-direction:column;position:relative;z-index:1;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#root{height:100%;display:flex;flex-direction:column;position:relative;z-index:1;padding:calc(env(safe-area-inset-top) + 14px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .top{flex:none;display:flex;align-items:center;gap:14px;padding:12px 22px 6px;min-height:76px}
 .brand{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 auto}
 .brand .bt{min-width:0}
@@ -84,6 +84,14 @@ a.btn{text-decoration:none;color:inherit}
 .stat small{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:14px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--go);display:inline-block}
 .dot.bad{background:var(--rose)}.dot.warn{background:var(--amber)}
+.pills{flex:none;display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:0 22px 4px;margin-top:-2px}
+.sp{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap;background:rgba(255,255,255,.07);color:var(--mist)}
+.sp i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.sp.ok{background:rgba(99,230,160,.15);color:#7ff0b0}
+.sp.info{background:rgba(110,170,255,.16);color:#9cc4ff}
+.sp.warn{background:rgba(255,176,32,.17);color:#ffc65c}
+.sp.bad{background:rgba(255,95,110,.2);color:#ff8d99}
+@media (max-width:700px){.sp.wf.ok{display:none}}
 .gear{width:60px;padding:0;border-radius:50%}
 .back{padding:0 22px 0 14px}
 .pill{flex:none;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mist);font-size:17px;font-weight:700}
@@ -483,7 +491,15 @@ function syncState(){
   return{c:'',t:syncCfg().lastOk?'Synced '+clock(syncCfg().lastOk):'Saved · Sheets ready'};
 }
 const syncHTML=()=>{const s=syncState();if(!s.c)return'';return`<span class="dot ${s.c}"></span>${esc(s.t)}`;};
-function drawSync(){const e=$('#sy');if(e)e.innerHTML=syncHTML();}
+/* Three small status chips at the top: Wi-Fi, Google Sheet, last sync. */
+function pillsHTML(){
+  const wifi=navigator.onLine!==false,on=syncOn(),st=syncState();
+  const sheet=!on?{c:'warn',t:'Sheet not connected'}:SY.err?{c:'warn',t:'Sheet retrying'}:{c:'ok',t:'Sheet connected'};
+  const last=ui.saveError?{c:'bad',t:'Not saved'}:!on?{c:'',t:'Saved on this iPad'}:SY.busy?{c:'warn',t:'Syncing…'}:backlog()?{c:'warn',t:backlog()+' to sync'}:{c:'info',t:syncCfg().lastOk?'Synced '+clock(syncCfg().lastOk):'Ready'};
+  const chip=(c,t,x='')=>`<span class="sp ${c} ${x}"><i></i>${esc(t)}</span>`;
+  return chip(wifi?'ok':'bad',wifi?'Wi-Fi on':'No Wi-Fi',wifi?'wf':'')+chip(sheet.c,sheet.t)+(last.t?chip(last.c,last.t):'');
+}
+function drawSync(){const e=$('#sy');if(e)e.innerHTML=syncHTML();const q=$('#pills');if(q)q.innerHTML=pillsHTML();}
 function queueSync(delay=250){
   if(!syncOn()||SY.busy||!backlog())return;
   clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncNow(),delay);drawSync();
@@ -877,12 +893,12 @@ function pinKey(k){
 
 /* ---------------------------------------------------------------- views */
 function topbar(left,center,right){
-  return`<header class="top">${left}<div class="brand" style="flex:1">${center}</div>${right}</header>`;
+  return`<header class="top">${left}<div class="brand" style="flex:1">${center}</div>${right}</header><div class="pills" id="pills">${pillsHTML()}</div>`;
 }
 const histBtn=`<button class="btn ghost hbtn" data-act="hist" aria-label="History">${ico('list')}<span>History</span></button>`;
 const hoBtn=`<button class="btn ghost hobtn" data-act="handover" aria-label="Cash turnover"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 2h3v14H5V6h3zM9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cash turnover</span></button>`;
 const gearBtn=`<button class="btn ghost gear" data-act="admin" aria-label="Settings (PIN)">${ico('gear')}</button>`;
-function syncBox(){return`<div class="stat"><div><div class="clk" id="clk">${clock(Date.now())}</div><small id="sy">${syncHTML()}</small></div></div>`;}
+function syncBox(){return`<div class="stat"><div class="clk" id="clk">${clock(Date.now())}</div></div>`;}
 
 const clockS=ts=>{const d=new Date(ts),n=new Date();const tm=d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'});
   return d.toDateString()===n.toDateString()?tm:d.toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' '+tm;};
