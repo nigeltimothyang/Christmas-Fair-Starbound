@@ -254,7 +254,21 @@ main{flex:1;min-height:0;overflow:hidden;position:relative}
 .hl{flex:1;min-height:0;overflow:auto}
 .hr{display:grid;grid-template-columns:var(--cols);gap:8px;align-items:center;padding:11px 6px;border-top:1px solid rgba(255,255,255,.08);font-size:18px}
 .hr>span{min-width:0}.hr.head{position:sticky;top:0;background:var(--deck);color:var(--mist);font-size:15px;border-top:0;z-index:1}
-.hr.void{opacity:.6}.hr.void .amt{text-decoration:line-through}.hr .vr{color:var(--rose);font-size:15px}
+/* voided and edited sales: a tinted card with a coloured edge; the old version stays underneath, crossed out */
+.hg{margin:8px 0;border-radius:14px;border-left:6px solid transparent;overflow:hidden}
+.hg .hr{border-top:0}
+.hg.ed{border-left-color:var(--amber);background:rgba(255,176,32,.08)}
+.hg.vd{border-left-color:var(--rose);background:rgba(255,95,110,.11)}
+.hr .t1{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.hr .t1 small{font-size:13px;color:var(--mist)}
+.chp{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;padding:3px 10px;border-radius:999px}
+.chp.v{background:var(--rose);color:#2a0710}
+.chp.e{background:var(--amber);color:#2b1b00}
+.chp.o{background:transparent;color:var(--mist);border:1.5px solid var(--mist)}
+.hg.vd .hr.void>span:not(:first-child){text-decoration:line-through;text-decoration-thickness:2px;color:var(--mist)}
+.hg .vr{padding:2px 12px 12px;color:#ff9aa5;font-size:16px}
+.hr.old{padding-top:7px;padding-bottom:9px;border-top:1px dashed rgba(255,255,255,.18);font-size:16px}
+.hr.old>span:not(:first-child){text-decoration:line-through;text-decoration-thickness:2px;color:var(--mist)}
 .hbtn{padding:0 18px}
 .dlg.enter{animation:rise .16s ease-out}
 .dlg h2{font-size:22px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
@@ -465,7 +479,7 @@ const lastHO=k=>{const h=(S.handovers||[]).filter(x=>(x.scope||'')===k);return h
 const bump=t=>{t.u=Math.max(Date.now(),(t.u||0)+1);};
 function pack(t){const b=boothById(t.boothId)||{};
   return{uid:t.uid,id:t.id,boothId:t.boothId,boothName:b.name?label(b):'',pax:t.pax,price:t.price,total:t.total,tendered:t.tendered,change:t.change,
-    floor:t.floor||'',status:t.status,createdAt:t.createdAt,admittedAt:t.admittedAt||null,releasedAt:t.releasedAt||null,voidReason:t.voidReason||'',u:t.u,base:t.synced||0};}
+    floor:t.floor||'',status:t.status,createdAt:t.createdAt,admittedAt:t.admittedAt||null,releasedAt:t.releasedAt||null,voidReason:t.voidReason||'',hist:t.hist||[],u:t.u,base:t.synced||0};}
 async function fetchT(url,opt={},ms=20000){
   const c=new AbortController();const to=setTimeout(()=>c.abort(),ms);
   try{return await fetch(url,{...opt,signal:c.signal,redirect:'follow',cache:'no-store'});}finally{clearTimeout(to);}
@@ -553,11 +567,11 @@ function mergeRemote(j){
     if(tomb.has(r.uid)||!r.createdAt||r.createdAt<cut)return;
     const l=tById(r.uid);
     if(!l){S.tickets.push({uid:r.uid,id:r.id,n:0,boothId:r.boothId,pax:r.pax,price:r.price,total:r.total,tendered:r.tendered,change:r.change,status:r.status,createdAt:r.createdAt,
-      admittedAt:r.admittedAt||null,releasedAt:r.releasedAt||null,voidReason:r.voidReason||'',voidAt:r.status==='void'?r.u:null,staff:'',floor:String(r.floor||''),u:r.u,synced:r.u,r:1});changed=true;return;}
+      admittedAt:r.admittedAt||null,releasedAt:r.releasedAt||null,voidReason:r.voidReason||'',voidAt:r.status==='void'?r.u:null,staff:'',floor:String(r.floor||''),hist:Array.isArray(r.hist)?r.hist:[],u:r.u,synced:r.u,r:1});changed=true;return;}
     if(r.u===l.u){l.synced=l.u;return;}
     const clean=l.synced===l.u;
     if(clean&&r.u>l.u){Object.assign(l,{pax:r.pax,price:r.price,total:r.total,tendered:r.tendered,change:r.change,status:r.status,admittedAt:r.admittedAt||null,releasedAt:r.releasedAt||null,
-      voidReason:r.voidReason||'',floor:String(r.floor||''),u:r.u,synced:r.u});if(r.status==='void'&&!l.voidAt)l.voidAt=r.u;changed=true;}
+      voidReason:r.voidReason||'',floor:String(r.floor||''),hist:Array.isArray(r.hist)?r.hist:(l.hist||[]),u:r.u,synced:r.u});if(r.status==='void'&&!l.voidAt)l.voidAt=r.u;changed=true;}
     else if(!clean&&r.u!==l.synced)conflicts.push(l.id);   // we have an unsent edit and so did someone else
   });
   if(!Array.isArray(S.handovers))S.handovers=[];
@@ -946,10 +960,22 @@ function histHTML(b){
   const stl={waiting:ses(b)?'Waiting':one(b)?'Next player':'Next group',inside:one(b)?'Playing':'Inside',done:'Done',void:'Void'};
   const head=ent?['Time','Floor','Qty','Total','Cash','Change','']:['Paid at','Ticket','Amount','Status','Went in','Came out',''];
   const eb=x=>x.status==='void'?'':`<button class="btn ghost sm" data-act="sale-edit" data-k="${esc(x.uid)}">Edit</button>`;
+  const css=`style="--cols:${mm(cols)}"`;
   const rows=L.map(x=>{
-    const cells=ent?[clockS(x.createdAt),esc(floorName(x.floor)||'–'),x.pax,`<span class="amt">${peso(x.total)}</span>`,peso(x.tendered||x.total),peso(x.change||0),eb(x)]
-      :[clockS(x.createdAt),x.id,`<span class="amt">${peso(x.total)}</span>`,x.status==='void'?'Void':stl[x.status],x.admittedAt?clock(x.admittedAt):'–',x.releasedAt?clock(x.releasedAt):'–',eb(x)];
-    return`<div class="hr ${x.status==='void'?'void':''}" style="--cols:${mm(cols)}">${cells.map((c,i)=>`<span>${c}</span>`).join('')}${x.status==='void'?`<span class="vr" style="grid-column:1/-1">Voided${x.voidReason?': '+esc(x.voidReason):''}${x.voidAt?' at '+clock(x.voidAt):''}</span>`:''}</div>`;}).join('');
+    const isV=x.status==='void',olds=(x.hist||[]).slice().reverse(),ed=olds.length;
+    const tag=isV?'<b class="chp v">VOIDED</b>':ed?'<b class="chp e">EDITED</b>':'';
+    const first=`<span class="t1">${clockS(x.createdAt)}${tag}</span>`;
+    const cells=ent?[first,esc(floorName(x.floor)||'–'),x.pax,`<span class="amt">${peso(x.total)}</span>`,peso(x.tendered||x.total),peso(x.change||0),eb(x)]
+      :[first,x.id,`<span class="amt">${peso(x.total)}</span>`,isV?'Void':stl[x.status],x.admittedAt?clock(x.admittedAt):'–',x.releasedAt?clock(x.releasedAt):'–',eb(x)];
+    const main=`<div class="hr ${isV?'void':''}" ${css}>${cells.map(c=>`<span>${c}</span>`).join('')}</div>`;
+    const why=isV?`<div class="vr"><b>Voided</b>${x.voidReason?' · '+esc(x.voidReason):''}${x.voidAt?' · '+clock(x.voidAt):''}</div>`:'';
+    const old=olds.map(o=>{
+      const lead=`<span class="t1"><b class="chp o">BEFORE EDIT</b><small>changed ${clock(o.at)}</small></span>`;
+      const oc=ent?[lead,esc(floorName(x.floor)||'–'),o.pax,peso(o.total),peso(o.tendered||o.total),peso(o.change||0),'']
+        :[lead,x.id,peso(o.total),'','','',''];
+      return`<div class="hr old" ${css}>${oc.map(c=>`<span>${c}</span>`).join('')}</div>`;}).join('');
+    return isV||ed?`<div class="hg ${isV?'vd':'ed'}">${main}${why}${old}</div>`:main;
+  }).join('');
   return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${ent?hTabs(''):''}
     <div class="hsum"><div><small>${fl?'Collected · '+esc(floorName(fl)):'Total collected'}</small><b class="big">${peso(cash)}</b></div><div><small>${ent?(fl?'Tickets sold · '+esc(floorName(fl)):'Tickets sold'):ses(b)?'Groups paid':one(b)?'Players':'People paid'}</small><b>${qty}</b>${vd?`<span class="muted" style="font-size:14px">${vd} voided, not counted</span>`:''}</div></div>
     ${ent?`<div class="hfl" role="group" aria-label="Filter by floor"><button class="${fl?'':'on'}" data-act="hfloor" data-k=""><em>All</em><small>All floors</small><b>${peso(ALL.filter(x=>x.status!=='void').reduce((s,x)=>s+x.total,0))}</b></button>${FLOORS.map(f=>{const m=ALL.filter(x=>x.floor===f[0]&&x.status!=='void');return`<button class="${fl===f[0]?'on':''}" data-act="hfloor" data-k="${f[0]}"><em>${f[0]==='G'?'G':f[0]+'F'}</em><small>${f[1]}</small><b>${peso(m.reduce((s,x)=>s+x.total,0))}</b></button>`;}).join('')}</div>`:''}
@@ -1229,7 +1255,7 @@ const A={
     modalResolve=null;ui.modal='saleedit';if(v!=null)e.tend=v;modal(saleEditHTML(),'hopop');},
   'se-save':()=>{const e=ui.se,t=tById(e.uid);if(!t)return;const b=boothById(t.boothId),total=e.qty*(t.price||b.price);
     if(e.tend==null||e.tend<total){beep('err');return;}
-    pushUndo('edit sale');t.pax=e.qty;t.total=total;t.tendered=e.tend;t.change=e.tend-total;t.floor=e.floor;t.edits=(t.edits||0)+1;bump(t);
+    pushUndo('edit sale');t.hist=(t.hist||[]).concat([{pax:t.pax,total:t.total,tendered:t.tendered,change:t.change,at:Date.now()}]).slice(-8);t.pax=e.qty;t.total=total;t.tendered=e.tend;t.change=e.tend-total;t.floor=e.floor;t.edits=(t.edits||0)+1;bump(t);
     save();ui.se=null;closeModal(null);beep('ok');const bb=booth();if(bb){ui.modal='hist';modal(histHTML(bb),'hist');}toast('Sale updated',true);},
   'se-back':()=>seBack(),
   'se-void':async()=>{const uid=ui.se.uid;ui.se=null;closeModal(null);await voidTicket(uid);const b=booth();if(b){ui.modal='hist';modal(histHTML(b),'hist');}},
