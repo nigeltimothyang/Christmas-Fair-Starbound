@@ -245,6 +245,11 @@ main{flex:1;min-height:0;overflow:hidden;position:relative}
 .dlg{width:min(520px,100%);background:var(--deck);border-radius:30px;padding:26px;display:flex;flex-direction:column;gap:16px;max-height:100%;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .dlg.hist{width:min(960px,100%);height:min(720px,100%);gap:12px}
 .hbtns{display:flex;gap:8px}
+.hdiv{display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:9px 12px;border-radius:12px;border-top:3px solid hsl(var(--sh) 75% 62%);background:hsl(var(--sh) 60% 50%/.14)}
+.hdiv:first-child{margin-top:4px}
+.hdiv .now{font-size:12px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:hsl(var(--sh) 80% 70%);color:#10131f}
+.hdiv .hdn{margin-left:auto;color:var(--mist);font-weight:700}
+.hdiv .hdc{font-weight:800;font-size:19px}
 .shp{display:inline-block;white-space:nowrap;padding:6px 10px;font-size:15px;border-radius:10px;font-weight:800;color:hsl(var(--sh) 90% 78%);background:hsl(var(--sh) 60% 50%/.18);border:2px solid hsl(var(--sh) 75% 62%/.75);border-left-width:7px}
 .hnote{background:var(--t1,#243);border-left:4px solid var(--hi,#6cf);padding:10px 14px;border-radius:10px;font-weight:600}
 .hh{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -316,7 +321,14 @@ body:has(#hobar:not([hidden])) .ov{padding-bottom:84px}   /* keep pop-ups clear 
 .dtile.has{border-color:rgba(79,209,197,.6)}.dl{font-weight:900;font-size:24px;color:#4fd1c5;line-height:1.1}.dn{font-size:30px;font-weight:900;line-height:1.15}.dtile small{font-size:13px;color:var(--mist)}
 .segi{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:var(--raise);font-weight:700;color:var(--mist);opacity:.55;pointer-events:none;user-select:none}.segi[aria-current=true]{background:var(--planet);color:var(--planet-ink);opacity:1}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{min-height:52px;border-radius:14px;background:var(--raise);font-weight:700;color:var(--ice)}.seg button[aria-pressed=true]{background:var(--planet);color:var(--planet-ink)}
-.shl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}.shb{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:10px 14px;min-height:72px;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--ice);font:inherit;justify-content:center}.shb b{font-size:21px}.shb small{font-size:14px;color:var(--mist)}.shb.open{border-color:#4fd1c5;background:rgba(79,209,197,.14)}.shb.open small{color:#b7ff2a;font-weight:800}.shb.checked{border-color:rgba(183,255,42,.4)}.shb.checked small{color:#b7ff2a}.shb:disabled{opacity:.55}.shb.checked:disabled{opacity:.8}.fl p{margin:2px 0 4px}
+.shl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0 8px}.shb{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:6px 12px;min-height:52px;border-radius:14px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--ice);font:inherit;justify-content:center}.shb b{font-size:19px;line-height:1.15}.shb small{font-size:13px;color:var(--mist);line-height:1.25}
+.shb .rs{padding:1px 8px;font-size:12px}.shb.open{border-color:#4fd1c5;background:rgba(79,209,197,.14)}.shb.open small{color:#b7ff2a;font-weight:800}.shb.checked{border-color:rgba(183,255,42,.4)}
+.shb.r-short{border-color:rgba(255,95,110,.7);background:rgba(255,95,110,.1)}
+.shb.r-over{border-color:rgba(255,176,32,.7);background:rgba(255,176,32,.1)}
+.rs{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:800;font-size:.9em;white-space:nowrap}
+.rs.ok{background:rgba(120,220,90,.2);color:#b7ff2a}
+.rs.short{background:rgba(255,95,110,.22);color:#ff9aa5}
+.rs.over{background:rgba(255,176,32,.22);color:#ffc65c}.shb.checked small{color:#b7ff2a}.shb:disabled{opacity:.55}.shb.checked:disabled{opacity:.8}.fl p{margin:2px 0 4px}
 .dkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.dkeys button{min-height:52px;border-radius:12px;border:none;background:rgba(255,255,255,.12);color:var(--ice);font:inherit;font-size:24px;font-weight:800}.dkeys .nx{background:#4fd1c5;color:#04101c;font-size:18px}
 .hobtn{gap:8px;font-weight:800}.hobtn .i{width:22px;height:22px}@media (max-width:820px){.hobtn span{display:none}}
 #netbar{position:fixed;left:0;right:0;top:0;height:34px;z-index:95;background:#c0392b;color:#fff;font-weight:800;text-align:center;line-height:34px;font-size:15px;letter-spacing:.06em;text-transform:uppercase}#netbar[hidden]{display:none}
@@ -847,21 +859,24 @@ function askScope(){
     <button class="floor sgb" data-act="ho-booths"><b>SG Booths</b><span>Inflatables, photobooth and claw</span></button>
     <div class="btnrow"><button class="btn ghost" data-act="m-no">Cancel</button></div></div>`,'floorpick');
 }
+/* the outcome of a turnover: matches, short or over */
+const hoRes=x=>x.diff===0?{t:'Matches',c:'ok'}:x.diff<0?{t:'Short '+peso(-x.diff),c:'short'}:{t:'Over '+peso(x.diff),c:'over'};
+const hoResTag=x=>{const r=hoRes(x);return`<span class="rs ${r.c}">${r.t}</span>`;};
 function askBooths(){
   ui.modal='hobooths';
   const bs=S.config.booths.filter(b=>!isEnt(b));
   modal(`<div class="fl"><h2>SG Booths</h2><p>Booths have no shifts. Each booth is checked once for the whole day.</p>
-    <div class="floors">${bs.map(b=>{const x=hoFor(b.id,DAY);return`<button class="floor bfl ${x?'chk':''}" data-act="ho-scope-pick" data-k="${esc(b.id)}" ${x?'disabled':''}>${b.kicker?`<span class="bk">${esc(b.kicker)}</span>`:''}<b class="bnm">${esc(b.name)}</b>${x?`<small>✓ Checked${x.by?' by '+esc(x.by):''}</small>`:''}</button>`;}).join('')}</div>
+    <div class="floors">${bs.map(b=>{const x=hoFor(b.id,DAY);return`<button class="floor bfl ${x?'chk':''}" data-act="ho-scope-pick" data-k="${esc(b.id)}" ${x?'disabled':''}>${b.kicker?`<span class="bk">${esc(b.kicker)}</span>`:''}<b class="bnm">${esc(b.name)}</b>${x?`<small>✓ Checked${x.by?' by '+esc(x.by):''}</small><small>${hoResTag(x)}</small>`:''}</button>`;}).join('')}</div>
     <div class="btnrow"><button class="btn ghost" data-act="ho-floor">Back</button><button class="btn ghost" data-act="m-no">Cancel</button></div></div>`,'floorpick');
 }
 function askShift(scope){
   ui.modal='hoshift';ui.hoScope=scope;
   const now=Date.now();
-  modal(`<div class="fl"><h2>Which shift is being turned over?</h2><p>${esc(floorName(scope))}. A shift can be checked once it has ended.</p>
+  modal(`<div class="fl"><h2>Which shift? · ${esc(floorName(scope))}</h2><p>Available once the shift has ended.</p>
     <div class="shl">${S.config.shifts.map((sh,i)=>{
       const st=shiftState(scope,sh),w=shiftWin(sh),x=hoFor(scope,sh);
-      const note=st==='checked'?`✓ Checked${x&&x.by?' by '+esc(x.by):''}`:st==='open'?`Ready · ${peso(hoCalc(scope,sh).expected)}`:st==='live'?`Running. Available at ${hr(sh.end)}`:`Available at ${hr(sh.end)}`;
-      return`<button class="shb ${st}" data-act="ho-shift-pick" data-k="${i}" ${st==='open'?'':'disabled'}><b>${esc(shiftLbl(sh))}</b><small>${sh.name?esc(sh.name)+' · ':''}${note}</small></button>`;}).join('')}</div>
+      const note=st==='checked'?`✓ Checked${x&&x.by?' by '+esc(x.by):''}${x?' · '+hoResTag(x):''}`:st==='open'?`Ready · ${peso(hoCalc(scope,sh).expected)}`:st==='live'?`Running. Available at ${hr(sh.end)}`:`Available at ${hr(sh.end)}`;
+      return`<button class="shb ${st} ${st==='checked'&&x?'r-'+hoRes(x).c:''}" data-act="ho-shift-pick" data-k="${i}" ${st==='open'?'':'disabled'}><b>${esc(shiftLbl(sh))}</b><small>${sh.name?esc(sh.name)+' · ':''}${note}</small></button>`;}).join('')}</div>
     <div class="btnrow"><button class="btn ghost" data-act="ho-floor">Back</button><button class="btn ghost" data-act="m-no">Cancel</button></div></div>`,'hopop');
 }
 function startHO(scope,idx){
@@ -922,20 +937,22 @@ const hoStart=x=>{const n=parseFloat(String(x.shiftKey||'').split('|')[1]);retur
 const floorRank=sc=>({'7':4,'4':3,'2':2,'G':1})[sc]||0;   // within a shift: 7th floor on top, ground floor at the bottom
 const hoOrder=(x,y)=>String(y.shiftDate||'').localeCompare(String(x.shiftDate||''))||hoStart(y)-hoStart(x)||floorRank(y.scope)-floorRank(x.scope)||y.at-x.at;
 /* each shift gets its own colour, so shifts can be told apart at a glance */
+const shiftHue=x=>(x.shift==='Whole day'||x.shift==='Outside shifts')?215:Math.round(((hoStart(x)-8+16)%8)*45+20)%360;
 function shiftChip(x){
-  const st=hoStart(x),day=String(x.shift||'')==='Whole day',hue=day?215:Math.round(((st-8+16)%8)*45+20)%360;
+  const hue=shiftHue(x);
   const d=x.shiftDate&&x.shiftDate!==dayKey(Date.now())?new Date(x.shiftDate+'T00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' · ':'';
   return`<span class="shp" style="--sh:${hue}">${d}${esc(x.shift||'–')}</span>`;
 }
 /* fixed column widths (minmax 0) so every row lines up with the header, whatever the text inside */
 const mm=c=>c.split(' ').map(t=>/fr$/.test(t)?'minmax(0,'+t+')':t).join(' ');
+const curFl=()=>ui.hfloor==null?(ui.floor||''):ui.hfloor;   // History opens on this iPad's own floor; the All tile is still first
 function histTurnovers(b){
-  const fl=ui.hfloor||'',all=[...S.handovers].sort(hoOrder),L=fl?all.filter(x=>x.scope===fl):all;
-  const cols='172px 1.45fr 74px 1fr 1fr 1fr .9fr 78px';
+  const fl=curFl(),all=[...S.handovers].sort(hoOrder),L=fl?all.filter(x=>x.scope===fl):all;
+  const cols='172px 1.3fr 66px 1fr 1fr 1.25fr .9fr 78px';
   /* end-of-day totals: the seed money stays in each drawer, so it is added once per drawer and never once per turnover */
   const out=L.reduce((n,x)=>n+x.counted-(x.seed||0),0),last={};L.slice().sort((x,y)=>x.at-y.at).forEach(x=>{last[x.scope]=x.seed||0;});
   const seeds=Object.values(last).reduce((n,v)=>n+v,0);
-  const rows=L.map(x=>`<div class="hr" style="--cols:${mm(cols)}"><span>${shiftChip(x)}</span><span>${esc(x.drawer||scopeName(x.scope))}</span><span>${x.tickets}</span><span>${peso(x.expected)}</span><span>${peso(x.counted)}</span><span class="${x.diff===0?'dok':'dbad'}">${x.diff===0?'Matches':x.diff<0?'Short '+peso(-x.diff):'Over '+peso(x.diff)}</span><span>${esc(x.by||'')}${x.edits?' <i class="edt">edited</i>':''}</span><span><button class="btn ghost sm" data-act="ho-edit" data-k="${esc(x.uid)}">Edit</button></span></div>`).join('');
+  const rows=L.map(x=>`<div class="hr" style="--cols:${mm(cols)}"><span>${shiftChip(x)}</span><span>${esc(x.drawer||scopeName(x.scope))}</span><span>${x.tickets}</span><span>${peso(x.expected)}</span><span>${peso(x.counted)}</span><span>${hoResTag(x)}</span><span>${esc(x.by||'')}${x.edits?' <i class="edt">edited</i>':''}</span><span><button class="btn ghost sm" data-act="ho-edit" data-k="${esc(x.uid)}">Edit</button></span></div>`).join('');
   return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${hTabs('t')}
     <div class="hfl" role="group" aria-label="Filter by floor"><button class="${fl?'':'on'}" data-act="hfloor" data-k=""><em>All</em><small>All floors</small><b>${all.length}</b></button>${FLOORS.map(f=>{const n=all.filter(x=>x.scope===f[0]).length;return`<button class="${fl===f[0]?'on':''}" data-act="hfloor" data-k="${f[0]}"><em>${f[0]==='G'?'G':f[0]+'F'}</em><small>${f[1]}</small><b>${n}</b></button>`;}).join('')}</div>
     <div class="hl"><div class="hr head" style="--cols:${mm(cols)}">${['Shift','Floor','Tickets','Should be','Counted','Result','Checked by',''].map(h=>`<span>${h}</span>`).join('')}</div>${rows||'<p style="padding:24px 4px">No turnovers yet.</p>'}</div>${L.length?`<div class="htot"><span>Cash taken out<b>${peso(out)}</b></span><span>Seed money in drawers<small>counted once</small><b>${peso(seeds)}</b></span><span>Total<b>${peso(out+seeds)}</b></span></div>`:''}`;
@@ -952,7 +969,7 @@ function histHTML(b){
   const ent=isEnt(b);
   if(ent&&ui.hview==='t')return histTurnovers(b);
   const ALL=T(b.id).sort((x,y)=>y.createdAt-x.createdAt);
-  const fl=ent?(ui.hfloor||''):'';
+  const fl=ent?curFl():'';
   const L=fl?ALL.filter(x=>x.floor===fl):ALL;
   const ok=L.filter(x=>x.status!=='void'),vd=L.length-ok.length;
   const cash=ok.reduce((s,x)=>s+x.total,0),qty=ok.reduce((s,x)=>s+(x.pax||1),0);
@@ -961,6 +978,13 @@ function histHTML(b){
   const head=ent?['Time','Floor','Qty','Total','Cash','Change','']:['Paid at','Ticket','Amount','Status','Went in','Came out',''];
   const eb=x=>x.status==='void'?'':`<button class="btn ghost sm" data-act="sale-edit" data-k="${esc(x.uid)}">Edit</button>`;
   const css=`style="--cols:${mm(cols)}"`;
+  /* a coloured divider whenever the sales move from one shift to another (same colours as the Turnovers list) */
+  const shiftOfSale=x=>{const h=new Date(x.createdAt).getHours(),sh=S.config.shifts.find(q=>h>=q.start&&h<q.end);
+    return sh?{key:shiftKey(sh,x.createdAt),shift:shiftLbl(sh),shiftKey:shiftKey(sh,x.createdAt),shiftDate:dayKey(x.createdAt),live:sh===shiftNow()&&dayKey(x.createdAt)===dayKey(Date.now())}:{key:'none|'+dayKey(x.createdAt),shift:'Outside shifts',shiftKey:dayKey(x.createdAt)+'|0',shiftDate:dayKey(x.createdAt)};};
+  const grp={};L.forEach(x=>{const g=shiftOfSale(x),a=grp[g.key]||(grp[g.key]={g,n:0,cash:0});if(x.status!=='void'){a.n+=x.pax||1;a.cash+=x.total;}});
+  let lastKey=null;
+  const divider=x=>{if(!ent)return'';const g=shiftOfSale(x);if(g.key===lastKey)return'';lastKey=g.key;const a=grp[g.key];
+    return`<div class="hdiv" style="--sh:${g.shift==='Outside shifts'?215:shiftHue(g)}">${shiftChip(g)}${g.live?'<b class="now">NOW</b>':''}<span class="hdn">${a.n} ${plural(a.n,'ticket')}</span><span class="hdc">${peso(a.cash)}</span></div>`;};
   const rows=L.map(x=>{
     const isV=x.status==='void',olds=(x.hist||[]).slice().reverse(),ed=olds.length;
     const tag=isV?'<b class="chp v">VOIDED</b>':ed?'<b class="chp e">EDITED</b>':'';
@@ -974,7 +998,7 @@ function histHTML(b){
       const oc=ent?[lead,esc(floorName(x.floor)||'–'),o.pax,peso(o.total),peso(o.tendered||o.total),peso(o.change||0),'']
         :[lead,x.id,peso(o.total),'','','',''];
       return`<div class="hr old" ${css}>${oc.map(c=>`<span>${c}</span>`).join('')}</div>`;}).join('');
-    return isV||ed?`<div class="hg ${isV?'vd':'ed'}">${main}${why}${old}</div>`:main;
+    return divider(x)+(isV||ed?`<div class="hg ${isV?'vd':'ed'}">${main}${why}${old}</div>`:main);
   }).join('');
   return`<div class="hh"><h2>History · ${esc(b.name)}</h2><span class="hbtns"><button class="btn ghost" data-act="hist-refresh">Refresh</button><button class="btn ghost" data-act="m-no">Close</button></span></div>${histNote()}${ent?hTabs(''):''}
     <div class="hsum"><div><small>${fl?'Collected · '+esc(floorName(fl)):'Total collected'}</small><b class="big">${peso(cash)}</b></div><div><small>${ent?(fl?'Tickets sold · '+esc(floorName(fl)):'Tickets sold'):ses(b)?'Groups paid':one(b)?'Players':'People paid'}</small><b>${qty}</b>${vd?`<span class="muted" style="font-size:14px">${vd} voided, not counted</span>`:''}</div></div>
@@ -1276,14 +1300,20 @@ const A={
   'den-clear':()=>{DEN.forEach(k=>{ui.den.v[k]=0;});drawDen();},
   'den-ok':()=>closeModal({...ui.den.v}),
   'ho-cash':async()=>{const dd=await askDen(ui.ho.den);ui.modal='ho';if(dd){ui.ho.den=dd;ui.ho.counted=denSum(dd);}hoRedraw();},
-  'ho-ok':()=>{const h=ui.ho,sh=h.idx<0?DAY:S.config.shifts[h.idx];if(!h.by.trim()||h.counted==null||!sh)return;
+  'ho-ok':async()=>{const h=ui.ho,sh=h.idx<0?DAY:S.config.shifts[h.idx];if(!h.by.trim()||h.counted==null||!sh)return;
     if(shiftState(h.scope,sh)!=='open'){closeModal(null);toast('This shift is already checked',true);return;}
-    const c=hoCalc(h.scope,sh),now=Date.now();
+    const c=hoCalc(h.scope,sh),now=Date.now(),d0=h.counted-c.expected;
+    if(d0!==0){   // the cash does not match: the officer must confirm it is noted down as short or over
+      const w=d0<0?'short':'over';
+      const yes=await ask({title:'The cash does not match',body:`The drawer should have ${peso(c.expected)} but ${peso(h.counted)} was counted. Note it down as ${w} by ${peso(Math.abs(d0))}?`,ok:'Yes, note it down as '+w,cancel:'No, recount',tone:'danger'});
+      if(!yes){ui.modal='ho';modal(hoHTML(),'hopop');return;}
+      if(shiftState(h.scope,sh)!=='open'){closeModal(null);toast('This shift is already checked',true);return;}
+    }
     S.handovers.push({scope:h.scope,drawer:scopeName(h.scope),uid:'H'+S.deviceId+now.toString(36),at:now,since:c.since,shift:shiftLbl(sh),shiftKey:shiftKey(sh),shiftDate:dayKey(now),by:h.by.trim(),seed:c.seed,expected:c.expected,counted:h.counted,diff:h.counted-c.expected,tickets:c.tix,den:h.den||null,device:S.deviceId,u:now});
     ui.adminUntil=0;closeModal(null);beep('ok');toast(scopeName(h.scope)+' · '+shiftLbl(sh)+' turnover confirmed',true);save();queueSync(300);render();},
   'hist-refresh':async()=>{await pullRemote(true);redrawHist();},
-  hist:()=>{const b=booth();if(!b)return;ui.histNote='';ui.hfloor='';ui.hview='';ui.modal='hist';modal(histHTML(b),'hist');},
-  home:()=>{ui.screen='home';ui.bid=null;ui.floor='';ui.hfloor='';ui.hoShown=null;ui.hoKey='';clearToast();render();if(syncOn())pullRemote();},
+  hist:()=>{const b=booth();if(!b)return;ui.histNote='';ui.hfloor=null;ui.hview='';ui.modal='hist';modal(histHTML(b),'hist');},
+  home:()=>{ui.screen='home';ui.bid=null;ui.floor='';ui.hfloor=null;ui.hoShown=null;ui.hoKey='';clearToast();render();if(syncOn())pullRemote();},
   admin:async()=>{if(ui.screen!=='admin')ui.from=ui.screen;clearToast();if(await requireAdmin()){ui.screen='admin';ui.edit=ui.bid;render();}},
   'admin-back':()=>{clearToast();ui.screen=ui.from==='booth'&&ui.bid?'booth':'home';render();},
   unlock:async()=>{if(await requireAdmin())render();},
